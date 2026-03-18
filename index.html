@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CALC — 1M MAX</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --panel: #111111;
+    --border: #2a2a2a;
+    --display-bg: #000;
+    --display-text: #e8ff00;
+    --display-sub: #5a6200;
+    --btn-bg: #1a1a1a;
+    --btn-border: #333;
+    --btn-hover: #252525;
+    --btn-active: #2f2f2f;
+    --op-bg: #1c1c00;
+    --op-color: #e8ff00;
+    --op-hover: #2a2a00;
+    --eq-bg: #e8ff00;
+    --eq-color: #000;
+    --eq-hover: #d4e800;
+    --clear-bg: #1a0000;
+    --clear-color: #ff3333;
+    --clear-hover: #250000;
+    --error-bg: #ff1111;
+    --error-text: #fff;
+    --accent: #e8ff00;
+    --shadow: 0 0 40px rgba(232,255,0,0.05);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Space Mono', monospace;
+    background-image:
+      linear-gradient(rgba(232,255,0,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(232,255,0,0.02) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  .wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .label {
+    font-family: 'Bebas Neue', sans-serif;
+    color: rgba(232,255,0,0.25);
+    font-size: 11px;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+  }
+
+  .calc {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px;
+    width: 320px;
+    box-shadow: var(--shadow), 0 0 0 1px rgba(232,255,0,0.03), 0 20px 60px rgba(0,0,0,0.8);
+    position: relative;
+  }
+
+  /* Corner marks */
+  .calc::before, .calc::after {
+    content: '';
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-color: var(--accent);
+    border-style: solid;
+    opacity: 0.4;
+  }
+  .calc::before { top: 8px; left: 8px; border-width: 1px 0 0 1px; }
+  .calc::after  { bottom: 8px; right: 8px; border-width: 0 1px 1px 0; }
+
+  /* Display */
+  .display {
+    background: var(--display-bg);
+    border: 1px solid #1f1f1f;
+    border-radius: 2px;
+    padding: 16px 16px 12px;
+    margin-bottom: 16px;
+    min-height: 90px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-end;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .display.error-state {
+    border-color: var(--error-bg);
+    animation: shake 0.4s ease;
+  }
+
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-5px); }
+    40% { transform: translateX(5px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+
+  .display-expr {
+    font-size: 11px;
+    color: var(--display-sub);
+    letter-spacing: 1px;
+    min-height: 16px;
+    text-align: right;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color 0.2s;
+  }
+
+  .display-main {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 52px;
+    color: var(--display-text);
+    line-height: 1;
+    letter-spacing: 2px;
+    text-align: right;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color 0.2s, font-size 0.1s;
+  }
+
+  .display.error-state .display-main {
+    color: var(--error-bg);
+    font-size: 28px;
+  }
+
+  .display.error-state .display-expr {
+    color: rgba(255,51,51,0.4);
+  }
+
+  /* Scan line effect */
+  .display::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 3px,
+      rgba(0,0,0,0.08) 3px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+  }
+
+  /* Buttons */
+  .buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  button {
+    background: var(--btn-bg);
+    border: 1px solid var(--btn-border);
+    border-radius: 2px;
+    color: #ccc;
+    font-family: 'Space Mono', monospace;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 0;
+    height: 56px;
+    cursor: pointer;
+    transition: background 0.1s, transform 0.08s, border-color 0.1s;
+    position: relative;
+    letter-spacing: 1px;
+    user-select: none;
+  }
+
+  button:hover  { background: var(--btn-hover); border-color: #444; }
+  button:active { background: var(--btn-active); transform: scale(0.96); }
+
+  button.op {
+    background: var(--op-bg);
+    color: var(--op-color);
+    border-color: #2a2a00;
+  }
+  button.op:hover { background: var(--op-hover); border-color: #3a3a00; }
+
+  button.eq {
+    background: var(--eq-bg);
+    color: var(--eq-color);
+    border-color: var(--eq-bg);
+    grid-column: span 2;
+    font-size: 20px;
+  }
+  button.eq:hover  { background: var(--eq-hover); border-color: var(--eq-hover); }
+  button.eq:active { transform: scale(0.97); }
+
+  button.clear {
+    background: var(--clear-bg);
+    color: var(--clear-color);
+    border-color: #2a0000;
+    font-size: 12px;
+    letter-spacing: 2px;
+  }
+  button.clear:hover { background: var(--clear-hover); border-color: #3a0000; }
+
+  button.del {
+    color: #ff6666;
+    border-color: #2a1111;
+  }
+
+  button.zero { grid-column: span 2; }
+
+  /* Limit indicator */
+  .limit-bar {
+    height: 2px;
+    background: #1a1a1a;
+    border-radius: 1px;
+    margin-top: 14px;
+    overflow: hidden;
+  }
+  .limit-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #e8ff00, #ff6600);
+    border-radius: 1px;
+    width: 0%;
+    transition: width 0.3s ease, background 0.3s;
+  }
+  .limit-fill.danger { background: linear-gradient(90deg, #ff6600, #ff1111); }
+
+  .limit-label {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    font-size: 9px;
+    color: #333;
+    letter-spacing: 1px;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+  <div class="label">CALCULADORA — LÍMITE 1.000.000</div>
+
+  <div class="calc">
+    <div class="display" id="display">
+      <div class="display-expr" id="expr"></div>
+      <div class="display-main" id="main">0</div>
+    </div>
+
+    <div class="buttons">
+      <!-- Row 1 -->
+      <button class="clear" onclick="clearAll()">CLR</button>
+      <button class="del" onclick="deleteLast()">⌫</button>
+      <button class="op" onclick="inputOp('%')">%</button>
+      <button class="op" onclick="inputOp('÷')">÷</button>
+
+      <!-- Row 2 -->
+      <button onclick="inputNum('7')">7</button>
+      <button onclick="inputNum('8')">8</button>
+      <button onclick="inputNum('9')">9</button>
+      <button class="op" onclick="inputOp('×')">×</button>
+
+      <!-- Row 3 -->
+      <button onclick="inputNum('4')">4</button>
+      <button onclick="inputNum('5')">5</button>
+      <button onclick="inputNum('6')">6</button>
+      <button class="op" onclick="inputOp('−')">−</button>
+
+      <!-- Row 4 -->
+      <button onclick="inputNum('1')">1</button>
+      <button onclick="inputNum('2')">2</button>
+      <button onclick="inputNum('3')">3</button>
+      <button class="op" onclick="inputOp('+')">+</button>
+
+      <!-- Row 5 -->
+      <button class="zero" onclick="inputNum('0')">0</button>
+      <button onclick="inputDot()">.</button>
+      <button class="eq" onclick="calculate()">=</button>
+    </div>
+
+    <div class="limit-bar">
+      <div class="limit-fill" id="limitFill"></div>
+    </div>
+    <div class="limit-label">
+      <span>0</span>
+      <span id="limitPct">0%</span>
+      <span>1.000.000</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  const LIMIT = 1_000_000;
+  let current = '';
+  let expression = '';
+  let justCalc = false;
+  let hasError = false;
+
+  const mainEl  = document.getElementById('main');
+  const exprEl  = document.getElementById('expr');
+  const display = document.getElementById('display');
+  const fill    = document.getElementById('limitFill');
+  const pctEl   = document.getElementById('limitPct');
+
+  function updateDisplay(val, err = false) {
+    hasError = err;
+    display.classList.toggle('error-state', err);
+    mainEl.style.fontSize = val.length > 12 ? '28px' : val.length > 8 ? '38px' : '52px';
+    mainEl.textContent = val;
+    exprEl.textContent = expression;
+  }
+
+  function updateBar(val) {
+    const abs = Math.abs(parseFloat(val) || 0);
+    const pct = Math.min((abs / LIMIT) * 100, 100);
+    fill.style.width = pct + '%';
+    fill.classList.toggle('danger', pct > 70);
+    pctEl.textContent = pct < 1 && pct > 0 ? '<1%' : Math.round(pct) + '%';
+  }
+
+  function checkLimit(val) {
+    return Math.abs(parseFloat(val)) > LIMIT;
+  }
+
+  function inputNum(n) {
+    if (hasError) clearAll();
+    if (justCalc) { current = ''; expression = ''; justCalc = false; }
+    if (current === '0' && n !== '.') current = n;
+    else if (current.replace(/[^0-9]/g,'').length >= 12) return;
+    else current += n;
+    updateDisplay(formatNum(current));
+    updateBar(current);
+  }
+
+  function inputDot() {
+    if (hasError) return;
+    if (justCalc) { current = '0'; expression = ''; justCalc = false; }
+    if (!current.includes('.')) {
+      current = (current || '0') + '.';
+      updateDisplay(current);
+    }
+  }
+
+  function inputOp(op) {
+    if (hasError) return;
+    justCalc = false;
+    if (current === '' && expression !== '') {
+      expression = expression.slice(0, -1) + op;
+      exprEl.textContent = expression;
+      return;
+    }
+    expression += (current || '0') + ' ' + op + ' ';
+    current = '';
+    updateDisplay('0');
+    exprEl.textContent = expression;
+  }
+
+  function calculate() {
+    if (hasError) return;
+    const full = expression + (current || '0');
+    if (!expression) {
+      const v = parseFloat(current) || 0;
+      if (checkLimit(v)) { showError(v); return; }
+      justCalc = true;
+      return;
+    }
+
+    let evalStr = full
+      .replace(/÷/g, '/')
+      .replace(/×/g, '*')
+      .replace(/−/g, '-');
+
+    let result;
+    try { result = Function('"use strict"; return (' + evalStr + ')')(); }
+    catch { result = NaN; }
+
+    if (!isFinite(result) || isNaN(result)) {
+      expression = full + ' =';
+      updateDisplay('ERROR MATEMÁTICO', true);
+      updateBar(0);
+      return;
+    }
+
+    expression = full + ' =';
+
+    if (checkLimit(result)) {
+      showError(result);
+      return;
+    }
+
+    const str = parseFloat(result.toFixed(10)).toString();
+    current = str;
+    updateDisplay(formatNum(str));
+    updateBar(str);
+    justCalc = true;
+  }
+
+  function showError(val) {
+    const sign = val < 0 ? '−' : '';
+    updateDisplay('⚠ LÍMITE SUPERADO', true);
+    updateBar(LIMIT);
+    expression = sign + '> 1.000.000';
+    exprEl.textContent = expression;
+    current = '';
+  }
+
+  function deleteLast() {
+    if (hasError) { clearAll(); return; }
+    if (justCalc) return;
+    current = current.slice(0, -1);
+    updateDisplay(current ? formatNum(current) : '0');
+    updateBar(current || 0);
+  }
+
+  function clearAll() {
+    current = '';
+    expression = '';
+    justCalc = false;
+    hasError = false;
+    updateDisplay('0');
+    updateBar(0);
+  }
+
+  function formatNum(str) {
+    if (!str || str === '-') return str || '0';
+    if (str.endsWith('.')) return str;
+    const [int, dec] = str.split('.');
+    const formatted = parseInt(int || '0').toLocaleString('es-ES');
+    return dec !== undefined ? formatted + '.' + dec : formatted;
+  }
+
+  // Keyboard support
+  document.addEventListener('keydown', e => {
+    if (e.key >= '0' && e.key <= '9') inputNum(e.key);
+    else if (e.key === '.') inputDot();
+    else if (e.key === '+') inputOp('+');
+    else if (e.key === '-') inputOp('−');
+    else if (e.key === '*') inputOp('×');
+    else if (e.key === '/') { e.preventDefault(); inputOp('÷'); }
+    else if (e.key === '%') inputOp('%');
+    else if (e.key === 'Enter' || e.key === '=') calculate();
+    else if (e.key === 'Backspace') deleteLast();
+    else if (e.key === 'Escape') clearAll();
+  });
+</script>
+</body>
+</html>
